@@ -209,9 +209,24 @@ dnt switch-to-projects switch-config.json
 
 Now all NJsonSchema, or UA-.NETStandard, package references in the NSwag, or MyOpcUaApp, solution are replaced by local project references and the NJsonSchema, or UA-.NETStandard, projects are added to the solution.
 
+**Sample - with targets file:** If your projects use a shared `.targets` file (e.g., `base.targets`) that contains centralized package or project references, you can specify it in the configuration:
+
+```json
+{
+  "solution": "MySolution.sln",
+  "targetsFile": "./build/base.targets",
+  "mappings": {
+    "MyPackage": "../../MyPackage/src/MyPackage/MyPackage.csproj"
+  }
+}
+```
+
+The tool will now switch references in both the `.targets` file and in individual project files.
+
 **Optional `switcher.json` Flags:**
 
 - removeProjects: (Default: true) Removes mapped projects from the solution and ignores mapped projects when using switch-to-packages.
+- targetsFile: (Optional) Path to a `.targets` file that contains package or project references to be switched. This is useful when you have centralized references in a shared `.targets` file (e.g., `base.targets`) that is imported by all projects. The tool will switch references in this file in addition to switching references in individual project files.
 
 ### switch-to-packages
 

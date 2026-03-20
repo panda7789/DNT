@@ -92,6 +92,7 @@ namespace Dnt.Commands.Packages
             {
                 var solution = await serializer.OpenAsync(configuration.ActualSolution, CancellationToken.None);
                 var globalProperties = ProjectExtensions.GetGlobalProperties(Path.GetFullPath(configuration.ActualSolution));
+                var targetsFileHelper = new TargetsFileHelper(configuration.ActualTargetsFile, host);
 
                 foreach (var solutionProject in solution.SolutionProjects)
                 {
@@ -117,6 +118,25 @@ namespace Dnt.Commands.Packages
                     catch (Exception e)
                     {
                         host.WriteError($"The project '{solutionProject.FilePath}' could not be loaded: {e}\n");
+                    }
+                }
+
+                // Process targets file if configured
+                if (targetsFileHelper.FileExists)
+                {
+                    var solutionDirectory = Path.GetDirectoryName(configuration.ActualSolution);
+                    foreach (var mapping in configuration.Mappings)
+                    {
+                        var packageName = mapping.Key;
+                        var projectPaths = mapping.Value.Select(p => configuration.GetActualPath(p)).ToList();
+                        var switchedTargets = targetsFileHelper.SwitchPackageToProject(packageName, projectPaths, solutionDirectory);
+
+                        if (switchedTargets.Any())
+                        {
+                            host.WriteMessage("Targets file packages:\n");
+                            host.WriteMessage("    " + packageName + " v" + (switchedTargets.TryGetValue(packageName, out var version) ? version : "unknown") + "\n    replaced by:\n");
+                            projectPaths.ForEach(p => host.WriteMessage("    " + Path.GetFileName(p) + "\n"));
+                        }
                     }
                 }
             }

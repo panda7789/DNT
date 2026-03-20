@@ -31,6 +31,12 @@ namespace Dnt.Commands.Packages.Switcher
         [JsonProperty("removeProjects", NullValueHandling = NullValueHandling.Ignore)]
         public bool RemoveProjects { get; set; } = true;
 
+        [JsonProperty("targetsFile", NullValueHandling = NullValueHandling.Ignore)]
+        public string TargetsFile { get; set; }
+
+        [JsonIgnore]
+        public string ActualTargetsFile => string.IsNullOrEmpty(TargetsFile) ? null : PathUtilities.ToAbsolutePath(TargetsFile, System.IO.Path.GetDirectoryName(Path));
+
         public string GetActualPath(string path)
         {
             return PathUtilities.ToAbsolutePath(path, System.IO.Path.GetDirectoryName(Path));

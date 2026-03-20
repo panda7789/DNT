@@ -58,6 +58,7 @@ namespace Dnt.Commands.Packages
                     .SelectMany(x => x)
                     .Select(p => Path.GetFileName(p))
                     .ToList();
+                var targetsFileHelper = new TargetsFileHelper(configuration.ActualTargetsFile, host);
 
                 foreach (var solutionProject in solution.SolutionProjects)
                 {
@@ -87,6 +88,37 @@ namespace Dnt.Commands.Packages
                         catch (Exception e)
                         {
                             host.WriteError($"The project '{solutionProject.FilePath}' could not be loaded: {e}\n");
+                        }
+                    }
+                }
+
+                // Process targets file if configured
+                if (targetsFileHelper.FileExists)
+                {
+                    var solutionDirectory = Path.GetDirectoryName(configuration.ActualSolution);
+                    foreach (var mapping in configuration.Mappings)
+                    {
+                        var packageName = mapping.Key;
+                        var projectPaths = mapping.Value.Select(p => configuration.GetActualPath(p)).ToList();
+
+                        var restoreProjectInformation = (
+                            from r in configuration.Restore
+                            where string.Equals(r.Name, "base", StringComparison.OrdinalIgnoreCase)
+                            select r).FirstOrDefault();
+
+                        if (restoreProjectInformation != null)
+                        {
+                            var packageVersion = GetPackageVersion(restoreProjectInformation, packageName);
+                            if (!string.IsNullOrEmpty(packageVersion))
+                            {
+                                var switchedTargets = targetsFileHelper.SwitchProjectToPackage(packageName, packageVersion, projectPaths, solutionDirectory);
+                                if (switchedTargets.Any())
+                                {
+                                    host.WriteMessage("Targets file with project references:\n");
+                                    projectPaths.ForEach(p => host.WriteMessage("    " + Path.GetFileName(p) + "\n"));
+                                    host.WriteMessage("    replaced by package: " + packageName + " v" + packageVersion + "\n");
+                                }
+                            }
                         }
                     }
                 }
